@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>교내 카페 · 사전 주문</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" />
+<style>
+  :root{
+    --bg:#EFEAE3; --surface:#FFFFFF; --sub:#F7F4EF; --ink:#1F1915; --ink2:#4A413B; --muted:#8C837B;
+    --line:#ECE6DF; --primary:#2B211C; --accent:#D9822B; --accent-soft:#FBEBDA; --ok:#2E7D5B; --ok-soft:#E3F2EA;
+    --danger:#C8432F; --radius:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{font-family:Pretendard,"Noto Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);letter-spacing:-0.01em}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+  .phone{position:relative;max-width:420px;height:100vh;height:100dvh;margin:0 auto;background:var(--surface);display:flex;flex-direction:column;overflow:hidden}
+  @media (min-width:600px){ body{display:flex;align-items:center;justify-content:center;min-height:100vh} .phone{height:min(860px,96vh);border-radius:32px;box-shadow:0 30px 80px rgba(43,33,28,.18)} }
+  .scroll{flex:1;overflow-y:auto;overscroll-behavior:contain}
+  .scroll::-webkit-scrollbar{display:none}
+
+  /* top bars */
+  .topbar{height:56px;display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:1px solid var(--line);flex-shrink:0}
+  .topbar h1{font-size:17px;font-weight:700;margin:0;flex:1;text-align:center;margin-right:40px}
+  .iconbtn{width:40px;height:40px;display:grid;place-items:center;border-radius:10px}
+  .iconbtn:active{background:var(--sub)}
+  .pagehead{padding:18px 20px 10px;flex-shrink:0}
+  .pagehead h1{font-size:22px;margin:0;font-weight:800}
+  .homehead{display:flex;justify-content:space-between;align-items:center;padding:16px 20px 8px;flex-shrink:0}
+  .homehead small{display:block;font-size:12px;color:var(--muted);font-weight:600}
+  .homehead b{font-size:22px;font-weight:800}
+  .cartbtn{position:relative;width:40px;height:40px;border-radius:12px;background:var(--sub);display:grid;place-items:center}
+  .badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+
+  /* tab bar */
+  .tabbar{height:64px;display:flex;border-top:1px solid var(--line);flex-shrink:0;background:var(--surface)}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--muted);font-weight:600}
+  .tab.on{color:var(--ink)}
+
+  /* sections */
+  .sec{padding:18px 16px}
+  .gap{height:8px;background:var(--sub)}
+  .sechead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+  .sechead h2{font-size:16px;margin:0;font-weight:700}
+  .sechead span,.link{font-size:12px;color:var(--muted)}
+  .muted{color:var(--muted)} .small{font-size:12px} .note{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.5}
+
+  /* bottom bar & buttons */
+  .bottombar{padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface);flex-shrink:0}
+  .btn{width:100%;height:52px;border-radius:var(--radius);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .08s}
+  .btn:active{transform:scale(.985)}
+  .btn.primary{background:var(--primary);color:#fff}
+  .btn.secondary{background:var(--sub);color:var(--ink)}
+  .btn:disabled{background:#D9D3CC;color:#fff;cursor:not-allowed}
+  .btn + .btn{margin-top:8px}
+  .totalrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .totalrow b{font-size:19px}
+
+  /* progress steps */
+  .steps{display:flex;gap:6px}
+  .step{flex:1}
+  .step i{display:block;height:6px;border-radius:3px;background:var(--line)}
+  .step.done i{background:var(--accent)}
+  .step.cur i{background:var(--accent);animation:pulse 1.4s infinite}
+  .step span{display:block;font-size:11px;margin-top:6px;color:var(--muted);font-weight:600}
+  .step.done span,.step.cur span{color:var(--ink)}
+  @keyframes pulse{50%{opacity:.45}}
+
+  /* cards */
+  .ordercard{display:block;width:100%;text-align:left;border-radius:18px;padding:18px;background:var(--primary);color:#fff}
+  .ordercard .row{display:flex;justify-content:space-between;font-size:13px;opacity:.85}
+  .ordercard h3{font-size:22px;margin:10px 0 6px;font-weight:800}
+  .ordercard p{margin:0 0 14px;font-size:13px;opacity:.8}
+  .ordercard .step i{background:rgba(255,255,255,.2)}
+  .ordercard .step.done i,.ordercard .step.cur i{background:var(--accent)}
+  .ordercard .step span{color:rgba(255,255,255,.5)}
+  .ordercard .step.done span,.ordercard .step.cur span{color:#fff}
+
+  .recent{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .rcard{border:1px solid var(--line);border-radius:var(--radius);padding:13px}
+  .rcard b{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rcard small{font-size:11px;color:var(--muted);display:block;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rcard .btn{height:34px;font-size:13px;margin-top:10px;border-radius:10px}
+
+  .store{width:100%;display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);text-align:left}
+  .store:last-child{border-bottom:0}
+  .thumb{width:52px;height:52px;border-radius:12px;background:var(--sub);display:grid;place-items:center;flex-shrink:0}
+  .store .info{flex:1;min-width:0}
+  .store .info b{font-size:15px}
+  .store .info small{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+  .wait{font-size:12px;font-weight:700;padding:5px 9px;border-radius:8px;background:var(--accent-soft);color:#9A5513;white-space:nowrap}
+  .wait.fast{background:var(--ok-soft);color:var(--ok)}
+  .store.closed{opacity:.45;cursor:not-allowed}
+  .store.closed .wait{background:var(--sub);color:var(--muted)}
+
+  /* menu list */
+  .storeinfo{padding:12px 16px;font-size:13px;background:var(--sub);flex-shrink:0}
+  .storeinfo b{color:#9A5513}
+  .cats{display:flex;border-bottom:1px solid var(--line);flex-shrink:0;padding:0 8px}
+  .cat{flex:1;height:46px;font-size:15px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent}
+  .cat.on{color:var(--ink);border-color:var(--ink)}
+  .menurow{width:100%;display:flex;gap:14px;padding:16px;border-bottom:1px solid var(--line);text-align:left;align-items:center}
+  .menurow .info{flex:1}
+  .menurow b{font-size:15px;display:block}
+  .menurow small{display:block;font-size:12px;color:var(--muted);margin:4px 0 6px;line-height:1.4}
+  .menurow .price{font-weight:700;font-size:14px}
+  .menurow.sold{opacity:.45;cursor:not-allowed}
+  .cup{width:72px;height:72px;border-radius:14px;flex-shrink:0;display:grid;place-items:center}
+
+  /* detail */
+  .hero{height:200px;display:grid;place-items:center}
+  .dtitle{padding:18px 16px}
+  .dtitle h2{margin:0;font-size:21px}
+  .dtitle p{margin:6px 0 0;color:var(--muted);font-size:13px}
+  .dtitle .price{font-size:17px;font-weight:700;margin-top:8px}
+  .optgroup{margin-bottom:20px}
+  .optgroup:last-child{margin-bottom:0}
+  .optgroup h4{margin:0 0 10px;font-size:14px}
+  .optgroup h4 em{font-style:normal;color:var(--accent);font-size:12px;margin-left:4px}
+  .chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .chips.three{grid-template-columns:repeat(3,1fr)}
+  .chip{min-height:42px;border-radius:12px;border:1.5px solid var(--line);font-weight:600;font-size:14px;padding:8px;line-height:1.3}
+  .chip small{display:block;font-size:11px;font-weight:500;color:var(--muted)}
+  .chip.on{border-color:var(--ink);background:var(--ink);color:#fff}
+  .chip.on small{color:rgba(255,255,255,.7)}
+  .chip:disabled{color:#C9C2BA;background:var(--sub);border-color:var(--sub);cursor:not-allowed;text-decoration:line-through}
+  .stepper-row{display:flex;justify-content:space-between;align-items:center;min-height:36px}
+  .stepper-row .lbl small{color:var(--muted);margin-left:6px;font-size:12px}
+  .stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;height:36px}
+  .stepper button{width:36px;height:34px;font-size:18px;display:grid;place-items:center}
+  .stepper button:disabled{color:#D0C9C2}
+  .stepper span{min-width:28px;text-align:center;font-weight:700;font-size:14px}
+
+  /* cart / order lines */
+  .line{padding:14px 0;border-bottom:1px solid var(--line)}
+  .line:last-of-type{border-bottom:0}
+  .line .top{display:flex;justify-content:space-between;gap:10px}
+  .line b{font-size:15px}
+  .line small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+  .line .price{font-weight:700;white-space:nowrap}
+  .line .ctl{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+  .line .del{font-size:13px;color:var(--muted);text-decoration:underline}
+  .addmore{width:100%;height:46px;border:1.5px dashed var(--line);border-radius:12px;margin-top:12px;font-weight:600;font-size:14px;color:var(--ink2)}
+  .empty{text-align:center;padding:80px 24px;color:var(--muted)}
+  .empty b{display:block;color:var(--ink);font-size:17px;margin:14px 0 6px}
+
+  /* checkout */
+  .storehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+  .storehead b{font-size:16px}
+  .pill{font-size:11px;font-weight:700;padding:4px 8px;border-radius:7px;background:var(--accent-soft);color:#9A5513}
+  .paybox{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .paybox .logo{width:34px;height:24px;border-radius:6px;background:var(--primary);color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center}
+  .paybox b{flex:1;font-size:15px}
+
+  /* order status */
+  .banner{margin:16px 16px 0;border-radius:var(--radius);background:var(--ok-soft);color:var(--ok);padding:14px 16px;display:flex;gap:12px;align-items:center}
+  .banner b{display:block;font-size:15px}
+  .banner small{font-size:12px;opacity:.85}
+  .bignum{text-align:center;padding:22px 16px 18px}
+  .bignum small{font-size:13px;color:var(--muted)}
+  .bignum button{display:block;margin:4px auto 6px;font-size:52px;font-weight:900;letter-spacing:-0.02em;line-height:1.1}
+  .bignum p{margin:0;font-size:12px;color:var(--muted)}
+  .statushead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+  .statushead b{font-size:20px}
+  .kv{display:flex;justify-content:space-between;font-size:14px;padding:6px 0}
+  .kv span:first-child{color:var(--muted)}
+  .kv span:last-child{font-weight:600;text-align:right}
+  .demo{font-size:12px;color:var(--muted);text-decoration:underline;display:block;margin:14px auto 0}
+
+  /* fullscreen number */
+  .fullnum{position:absolute;inset:0;background:var(--primary);color:#fff;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+  .fullnum .pill{background:var(--accent);color:#fff;font-size:13px;padding:6px 12px}
+  .fullnum h2{font-size:120px;margin:16px 0 8px;font-weight:900;letter-spacing:-0.03em;line-height:1}
+  .fullnum p{opacity:.8;margin:0 0 24px}
+  .fullnum .box{width:100%;background:rgba(255,255,255,.08);border-radius:var(--radius);padding:8px 16px;margin-bottom:24px}
+  .fullnum .kv span:first-child{color:rgba(255,255,255,.6)}
+  .fullnum .btn{background:#fff;color:var(--ink)}
+
+  /* orders list */
+  .ocard{width:100%;text-align:left;border:1px solid var(--line);border-radius:var(--radius);padding:15px;margin-bottom:8px}
+  .ocard .top{display:flex;justify-content:space-between;font-weight:700}
+  .ocard .top span{font-size:13px;color:var(--accent)}
+  .ocard small{display:block;margin-top:6px;color:var(--muted);font-size:12px}
+  .hist{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .hist:last-child{border-bottom:0}
+  .hist .info{flex:1;text-align:left;min-width:0}
+  .hist .info small{display:block;font-size:11px;color:var(--muted)}
+  .hist .info b{display:block;font-size:15px;margin:3px 0}
+  .hist .info span{font-size:12px;color:var(--ink2)}
+  .minibtn{height:32px;padding:0 12px;border-radius:9px;background:var(--sub);font-size:13px;font-weight:700;flex-shrink:0}
+
+  /* my */
+  .profile{display:flex;align-items:center;gap:14px}
+  .avatar{width:56px;height:56px;border-radius:50%;background:var(--accent-soft);display:grid;place-items:center;font-size:22px;font-weight:800;color:#9A5513}
+  .profile input{font:inherit;font-size:18px;font-weight:700;border:0;border-bottom:1.5px dashed var(--line);padding:2px 0;width:100%;outline:none;background:none}
+  .profile small{font-size:12px;color:var(--muted)}
+  .listrow{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);gap:12px;width:100%;text-align:left}
+  .listrow:last-child{border-bottom:0}
+  .listrow b{font-size:15px;font-weight:600;display:block}
+  .listrow small{font-size:12px;color:var(--muted)}
+  .toggle{width:48px;height:28px;border-radius:14px;background:#D9D3CC;position:relative;flex-shrink:0;transition:.2s}
+  .toggle::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .toggle.on{background:var(--ok)}
+  .toggle.on::after{left:23px}
+  .radio{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex-shrink:0}
+  .radio.on{border:6px solid var(--ink)}
+
+  /* modal / toast / sheet */
+  .dim{position:absolute;inset:0;background:rgba(20,15,12,.5);z-index:50;display:flex;align-items:center;justify-content:center;padding:32px;animation:fade .15s}
+  .dialog{background:#fff;border-radius:20px;padding:24px 20px 16px;width:100%;max-width:320px;text-align:center}
+  .dialog h3{margin:0 0 8px;font-size:17px}
+  .dialog p{margin:0 0 20px;font-size:14px;color:var(--ink2);line-height:1.5}
+  .dialog .btns{display:flex;gap:8px}
+  .dialog .btns .btn{height:48px;font-size:15px;margin:0}
+  .toast{position:absolute;top:12px;left:12px;right:12px;z-index:60;background:rgba(31,25,21,.96);color:#fff;border-radius:16px;padding:12px 14px;display:flex;gap:12px;align-items:center;animation:drop .3s;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .toast .ic{width:34px;height:34px;border-radius:9px;background:var(--accent);display:grid;place-items:center;flex-shrink:0}
+  .toast small{display:block;font-size:11px;opacity:.6}
+  .toast b{font-size:14px;font-weight:600}
+  @keyframes fade{from{opacity:0}}
+  @keyframes drop{from{transform:translateY(-120%)}}
+</style>
+</head>
+<body>
+<div class="phone" id="app"></div>
+
+<script>
+/* =========================================================
+   교내 카페 사전 주문 · MVP (2주차 와이어프레임 → 3주차 구현)
+   화면 ID는 Figma/IA 기준. 피드백 반영 내역은 README.md 참고.
+   ========================================================= */
+
+// ---------- 데이터 ----------
+const STORES = [
+  { id:'sh', name:'학생회관 카페', loc:'학생회관 1층', pickup:'학생회관 1층 픽업대', open:'08:00', close:'18:00', base:5 },
+  { id:'en', name:'공학관 카페',   loc:'공학관 2층',   pickup:'공학관 2층 라운지',   open:'08:30', close:'19:00', base:3 },
+  { id:'lib',name:'중앙도서관 카페',loc:'중앙도서관 1층',pickup:'도서관 1층 입구 옆',  open:'08:00', close:'22:00', base:8 },
+  { id:'hu', name:'인문관 카페',   loc:'인문관 지하 1층',pickup:'인문관 B1 픽업대',   open:'09:00', close:'15:00', base:2 },
+];
+const CATS = [ ['coffee','커피'], ['noncoffee','논커피'], ['tea','티'], ['dessert','디저트'] ];
+// temps: 선택 가능한 온도. 빈 배열 = 온도/사이즈 옵션 없음(디저트)
+const MENUS = [
+  { id:'americano', cat:'coffee', name:'아메리카노', desc:'고소한 블렌드 원두로 내린 기본 커피', price:2500, temps:['ICE','HOT'], shot:true, color:'#3B2A20' },
+  { id:'latte',     cat:'coffee', name:'카페라떼', desc:'에스프레소와 우유의 부드러운 조합', price:3000, temps:['ICE','HOT'], shot:true, color:'#B88A63' },
+  { id:'vanilla',   cat:'coffee', name:'바닐라 라떼', desc:'바닐라 시럽을 더한 달콤한 라떼', price:3500, temps:['ICE','HOT'], shot:true, color:'#D7B48A' },
+  { id:'coldbrew',  cat:'coffee', name:'콜드브루', desc:'12시간 저온 추출 · ICE 전용', price:3500, temps:['ICE'], shot:false, color:'#2A1C14' },
+  { id:'cappu',     cat:'coffee', name:'카푸치노', desc:'풍성한 우유 거품 · HOT 전용', price:3200, temps:['HOT'], shot:true, color:'#C9A27C' },
+  { id:'choco',     cat:'noncoffee', name:'초코 라떼', desc:'진한 코코아와 우유', price:3500, temps:['ICE','HOT'], color:'#6B4430' },
+  { id:'strawberry',cat:'noncoffee', name:'딸기 라떼', desc:'생딸기 청이 들어간 라떼 · ICE 전용', price:3800, temps:['ICE'], color:'#E8A0A8' },
+  { id:'lemonade',  cat:'noncoffee', name:'레몬에이드', desc:'상큼한 수제 레몬청 · ICE 전용', price:3500, temps:['ICE'], color:'#EBCB55' },
+  { id:'chamomile', cat:'tea', name:'캐모마일', desc:'카페인 없는 허브티', price:2800, temps:['ICE','HOT'], color:'#E6C96B' },
+  { id:'earlgrey',  cat:'tea', name:'얼그레이', desc:'베르가못 향의 홍차', price:2800, temps:['ICE','HOT'], color:'#9C5B3B' },
+  { id:'yuja',      cat:'tea', name:'유자차', desc:'국산 유자청 · HOT 전용', price:3200, temps:['HOT'], color:'#F0B43C' },
+  { id:'croffle',   cat:'dessert', name:'크로플', desc:'버터 크루아상 와플', price:3000, temps:[], color:'#D9A55B' },
+  { id:'cookie',    cat:'dessert', name:'초코칩 쿠키', desc:'겉바속촉 수제 쿠키', price:2000, temps:[], color:'#8A5A3C' },
+  { id:'bagel',     cat:'dessert', name:'크림치즈 베이글', desc:'크림치즈 듬뿍', price:3000, temps:[], color:'#E3C79A' },
+];
+const SOLD_OUT = { sh:['strawberry'], en:['croffle'], lib:[], hu:['yuja'] };
+const SIZE_UP = 500, SHOT = 500, MAX_SHOT = 3;
+const PAY_METHODS = [ {id:'campus', name:'캠퍼스페이', logo:'C'}, {id:'card', name:'카드 간편결제', logo:'CARD'} ];
+
+// ---------- 유틸 ----------
+const $ = s => document.querySelector(s);
+const won = n => n.toLocaleString('ko-KR') + '원';
+const pad = n => String(n).padStart(2,'0');
+const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const DOW = ['일','월','화','수','목','금','토'];
+const mdw = d => `${pad(d.getMonth()+1)}.${pad(d.getDate())} (${DOW[d.getDay()]})`;
+const toMin = s => { const [h,m] = s.split(':').map(Number); return h*60+m; };
+const nowMin = () => { const d = new Date(); return d.getHours()*60 + d.getMinutes(); };
+const storeById = id => STORES.find(s => s.id === id);
+const menuById = id => MENUS.find(m => m.id === id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function isOpen(st){ const n = nowMin(); return n >= toMin(st.open) && n < toMin(st.close); }
+// 예상 대기시간: 매장 기본값 + 10분 단위로 바뀌는 혼잡도 + 내 진행 주문 수
+function waitOf(st){
+  const bucket = Math.floor(Date.now() / 600000);
+  const crowd = (bucket * 7 + st.id.length * 13) % 5;
+  return st.base + crowd;
+}
+function linePrice(l){ const m = menuById(l.menuId); return (m.price + (l.size==='L'?SIZE_UP:0) + (l.shot||0)*SHOT) * l.qty; }
+function lineOpts(l){
+  const m = menuById(l.menuId); const o = [];
+  if (m.temps.length){ o.push(l.temp); o.push(l.size==='L' ? 'Large' : 'Regular'); }
+  if (l.shot) o.push(`샷 추가 ${l.shot}`);
+  return o.join(' · ');
+}
+const sumLines = ls => ls.reduce((a,l) => a + linePrice(l), 0);
+const lineTitle = ls => { const first = menuById(ls[0].menuId).name; const rest = ls.reduce((a,l)=>a+l.qty,0) - 1; return rest > 0 ? `${first} 외 ${rest}` : first; };
+const sameOpts = (a,b) => a.menuId===b.menuId && a.temp===b.temp && a.size===b.size && (a.shot||0)===(b.shot||0);
+
+// ---------- 상태 (localStorage, 실패해도 메모리로 동작) ----------
+const KEY = 'campus-cafe-v1';
+function seed(){
+  const day = n => { const d = new Date(); d.setDate(d.getDate()-n); d.setHours(12,15,0,0); return d.getTime(); };
+  return {
+    nickname:'김잇타', payMethod:'campus', notify:true, failNext:false, nextNo:27,
+    cart:{ storeId:null, lines:[] },
+    orders:[
+      { id:'o3', no:'A24', storeId:'en', lines:[{menuId:'vanilla',temp:'ICE',size:'R',shot:0,qty:1}], pickupAt:day(1), createdAt:day(1)-780000, pay:'campus', status:'done' },
+      { id:'o2', no:'A19', storeId:'sh', lines:[{menuId:'americano',temp:'ICE',size:'R',shot:0,qty:1},{menuId:'latte',temp:'HOT',size:'R',shot:0,qty:1}], pickupAt:day(2), createdAt:day(2)-780000, pay:'campus', status:'done' },
+      { id:'o1', no:'A11', storeId:'lib', lines:[{menuId:'coldbrew',temp:'ICE',size:'R',shot:0,qty:1}], pickupAt:day(4), createdAt:day(4)-780000, pay:'campus', status:'done' },
+    ],
+  };
+}
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch(e){ S = seed(); }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+
+// 화면 임시 상태
+let UI = { cat:'coffee', detail:null, checkout:null, modal:null, fullnum:null, toast:null, justPlaced:null, paying:false };
+
+// ---------- 주문 진행 단계 ----------
+// 0 접수 · 1 제조 중 · 2 픽업 대기 · 3 픽업 완료
+function stageOf(o){
+  if (o.status === 'done') return 3;
+  const t = Date.now() + (o.skip||0);
+  if (o.mode === 'now'){
+    // 지금 바로: 접수 후 대기시간의 20% 지점에서 제조 시작, 픽업 예정 시각에 완성
+    return t >= o.pickupAt ? 2 : t >= o.createdAt + (o.pickupAt - o.createdAt)*0.2 ? 1 : 0;
+  }
+  // 예약: 픽업 시각 기준으로 제조 시작 (매장 대기시간만큼 앞서서)
+  const startMake = o.pickupAt - o.prep*60000;
+  return t >= o.pickupAt - 60000 ? 2 : t >= startMake ? 1 : 0;
+}
+const STAGE = ['접수','제조 중','픽업 대기','픽업 완료'];
+const active = () => S.orders.filter(o => o.status !== 'done');
+function readyAt(o){ return new Date(o.mode==='now' ? o.pickupAt : o.pickupAt - 60000); }
+
+// ---------- 아이콘 ----------
+const I = {
+  back:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  cart:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></svg>',
+  home:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>',
+  list:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',
+  user:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" stroke-linecap="round"/></svg>',
+  check:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  bell:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg>',
+  store:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8C837B" stroke-width="1.8" stroke-linejoin="round"><path d="M6 8h10v6a4 4 0 0 1-4 4h-2a4 4 0 0 1-4-4z"/><path d="M16 9.5h1.5a2 2 0 0 1 0 4H16"/><path d="M8 4.5c0 1 1 1 1 2M11 4.5c0 1 1 1 1 2"/></svg>',
+};
+function cupArt(m, size, bg){
+  const s = size || 72, bgc = bg || '#F6EEE3';
+  if (m.cat === 'dessert'){
+    return `<div class="cup" style="width:${s}px;height:${s}px;background:${bgc}"><svg width="${s*.62}" height="${s*.62}" viewBox="0 0 40 40"><ellipse cx="20" cy="30" rx="16" ry="4" fill="#E8DDCF"/><rect x="7" y="14" width="26" height="15" rx="7" fill="${m.color}"/><path d="M11 18h18M11 23h18" stroke="rgba(255,255,255,.35)" stroke-width="2"/></svg></div>`;
+  }
+  return `<div class="cup" style="width:${s}px;height:${s}px;background:${bgc}"><svg width="${s*.62}" height="${s*.62}" viewBox="0 0 40 40"><path d="M10 9h20l-2.4 25a2 2 0 0 1-2 1.8H14.4a2 2 0 0 1-2-1.8z" fill="#fff" stroke="#E2D6C7"/><path d="M11.3 17h17.4l-1.6 16.6a1.5 1.5 0 0 1-1.5 1.4H14.4a1.5 1.5 0 0 1-1.5-1.4z" fill="${m.color}"/><rect x="8.5" y="6" width="23" height="4" rx="2" fill="#2B211C"/></svg></div>`;
+}
+
+// ---------- 라우터 ----------
+function go(hash){ if (location.hash === hash) render(); else location.hash = hash; }
+function back(fallback){ if (history.length > 1) history.back(); else go(fallback || '#home'); }
+window.addEventListener('hashchange', () => { UI.modal = null; render(); const sc = $('.scroll'); if (sc) sc.scrollTop = 0; });
+
+function route(){
+  const p = (location.hash || '#home').slice(1).split('-');
+  return { name:p[0] || 'home', a:p[1], b:p[2] };
+}
+
+function render(){
+  const r = route(); let html;
+  switch (r.name){
+    case 'store':   html = Store(r.a); break;
+    case 'menu':    html = Detail(r.a, r.b); break;
+    case 'cart':    html = Cart(); break;
+    case 'checkout':html = Checkout(); break;
+    case 'order':   html = OrderStatus(r.a); break;
+    case 'orders':  html = Orders(); break;
+    case 'history': html = History(r.a); break;
+    case 'my':      html = My(); break;
+    default:        html = Home();
+  }
+  $('#app').innerHTML = html + overlays();
+}
+
+const tabbar = on => `<nav class="tabbar">
+  <button class="tab ${on==='home'?'on':''}" data-go="#home">${I.home}홈</button>
+  <button class="tab ${on==='orders'?'on':''}" data-go="#orders">${I.list}주문내역</button>
+  <button class="tab ${on==='my'?'on':''}" data-go="#my">${I.user}내 정보</button></nav>`;
+const topbar = (title, fb) => `<header class="topbar"><button class="iconbtn" data-back="${fb||'#home'}" aria-label="뒤로">${I.back}</button><h1>${esc(title)}</h1></header>`;
+const stepsHtml = st => `<div class="steps">${[0,1,2].map(i => `<div class="step ${i<st?'done':i===st?'cur':''}"><i></i><span>${STAGE[i]}</span></div>`).join('')}</div>`;
+
+// ---------- HOME-100 홈 ----------
+function Home(){
+  const act = active().sort((a,b)=>a.pickupAt-b.pickupAt)[0];
+  const recent = S.orders.filter(o=>o.status==='done').sort((a,b)=>b.pickupAt-a.pickupAt).slice(0,2);
+  const stores = STORES.map(s => ({...s, w:waitOf(s), on:isOpen(s)}))
+    .sort((a,b) => (b.on - a.on) || (a.w - b.w));
+  const cartCount = S.cart.lines.reduce((a,l)=>a+l.qty,0);
+  return `
+  <div class="homehead"><div><small>OO대학교</small><b>교내 카페</b></div>
+    <button class="cartbtn" data-go="#cart" aria-label="장바구니">${I.cart}${cartCount?`<span class="badge">${cartCount}</span>`:''}</button></div>
+  <main class="scroll">
+    ${act ? `<div class="sec" style="padding-bottom:18px">
+      <button class="ordercard" data-go="#order-${act.id}">
+        <div class="row"><span>진행 중인 주문 · ${act.no}${active().length>1?` (외 ${active().length-1}건)`:''}</span><span>상세 보기 ›</span></div>
+        <h3>${stageOf(act)===2 ? '픽업대에서 받아가세요' : hm(new Date(act.pickupAt)) + ' 픽업 예정'}</h3>
+        <p>${esc(storeById(act.storeId).name)} · ${esc(lineTitle(act.lines))}</p>
+        ${stepsHtml(stageOf(act))}
+      </button></div><div class="gap"></div>` : ''}
+    ${recent.length ? `<section class="sec">
+      <div class="sechead"><h2>최근 주문</h2><button class="link" data-go="#orders">전체 보기</button></div>
+      <div class="recent">${recent.map(o => `<div class="rcard">
+        <b>${esc(lineTitle(o.lines))}</b><small>${esc(storeById(o.storeId).name)} · ${esc(lineOpts(o.lines[0]) || '디저트')}</small>
+        <button class="btn secondary" data-reorder="${o.id}">재주문</button></div>`).join('')}</div>
+    </section><div class="gap"></div>` : ''}
+    <section class="sec">
+      <div class="sechead"><h2>매장 선택</h2><span>대기시간 짧은 순</span></div>
+      ${stores.map(s => `<button class="store ${s.on?'':'closed'}" ${s.on?`data-go="#store-${s.id}"`:'disabled'}>
+        <div class="thumb">${I.store}</div>
+        <div class="info"><b>${esc(s.name)}</b><small>${esc(s.loc)} · ${s.on?`${s.close}까지`:`영업 ${s.open}-${s.close}`}</small></div>
+        <span class="wait ${s.on && s.w<=5?'fast':''}">${s.on?`대기 약 ${s.w}분`:'영업 종료'}</span></button>`).join('')}
+    </section>
+  </main>${tabbar('home')}`;
+}
+
+// ---------- MENU-210 메뉴 리스트 ----------
+function Store(id){
+  const st = storeById(id); if (!st) return Home();
+  const items = MENUS.filter(m => m.cat === UI.cat);
+  const inCart = S.cart.storeId === id && S.cart.lines.length;
+  return `${topbar(st.name)}
+  <div class="storeinfo"><b>현재 대기 약 ${waitOf(st)}분</b> · ${esc(st.loc)} · 영업 ${st.open}-${st.close}</div>
+  <div class="cats">${CATS.map(([k,v]) => `<button class="cat ${UI.cat===k?'on':''}" data-cat="${k}">${v}</button>`).join('')}</div>
+  <main class="scroll">
+    ${items.map(m => { const sold = SOLD_OUT[id].includes(m.id);
+      return `<button class="menurow ${sold?'sold':''}" ${sold?'disabled':`data-go="#menu-${id}-${m.id}"`}>
+        <div class="info"><b>${esc(m.name)}</b><small>${esc(m.desc)}</small><span class="price">${sold?'오늘 품절':won(m.price)}</span></div>
+        ${cupArt(m)}</button>`; }).join('')}
+  </main>
+  ${inCart ? `<div class="bottombar"><button class="btn primary" data-go="#cart">장바구니 보기 · ${S.cart.lines.reduce((a,l)=>a+l.qty,0)}개 · ${won(sumLines(S.cart.lines))}</button></div>` : ''}`;
+}
+
+// ---------- MENU-220 메뉴 상세 · 옵션 ----------
+function Detail(storeId, menuId){
+  const m = menuById(menuId), st = storeById(storeId); if (!m || !st) return Home();
+  if (!UI.detail || UI.detail.menuId !== menuId){
+    UI.detail = { menuId, temp: m.temps.length===1 ? m.temps[0] : null, size:'R', shot:0, qty:1 };
+  }
+  const d = UI.detail, hasOpt = m.temps.length > 0;
+  const ready = !hasOpt || d.temp;
+  const total = linePrice({...d, temp:d.temp||'ICE'});
+  return `${topbar(st.name, '#store-'+storeId)}
+  <main class="scroll">
+    <div class="hero" style="background:#F6EEE3">${cupArt(m,150,'transparent')}</div>
+    <div class="dtitle"><h2>${esc(m.name)}</h2><p>${esc(m.desc)}</p><div class="price">${won(m.price)}</div></div>
+    <div class="gap"></div>
+    <section class="sec">
+      ${hasOpt ? `
+      <div class="optgroup"><h4>온도 <em>필수</em></h4><div class="chips">
+        ${['ICE','HOT'].map(t => `<button class="chip ${d.temp===t?'on':''}" data-opt="temp" data-v="${t}" ${m.temps.includes(t)?'':'disabled'}>${t==='ICE'?'ICE 아이스':'HOT 따뜻하게'}</button>`).join('')}</div></div>
+      <div class="optgroup"><h4>사이즈 <em>필수</em></h4><div class="chips">
+        <button class="chip ${d.size==='R'?'on':''}" data-opt="size" data-v="R">Regular<small>기본</small></button>
+        <button class="chip ${d.size==='L'?'on':''}" data-opt="size" data-v="L">Large<small>+${won(SIZE_UP)}</small></button></div></div>` : ''}
+      ${m.shot ? `<div class="optgroup"><h4>추가 옵션</h4>
+        <div class="stepper-row"><span class="lbl">샷 추가<small>+${won(SHOT)}</small></span>
+        <div class="stepper"><button data-step="shot" data-d="-1" ${d.shot<=0?'disabled':''}>−</button><span>${d.shot}</span><button data-step="shot" data-d="1" ${d.shot>=MAX_SHOT?'disabled':''}>+</button></div></div></div>` : ''}
+      ${!hasOpt && !m.shot ? '<p class="muted small" style="margin:0">선택할 옵션이 없는 메뉴예요.</p>' : ''}
+    </section>
+    <div class="gap"></div>
+    <section class="sec"><div class="stepper-row"><b>수량</b>
+      <div class="stepper"><button data-step="qty" data-d="-1" ${d.qty<=1?'disabled':''}>−</button><span>${d.qty}</span><button data-step="qty" data-d="1" ${d.qty>=10?'disabled':''}>+</button></div></div></section>
+  </main>
+  <div class="bottombar"><button class="btn primary" data-add="${storeId}" ${ready?'':'disabled'}>${ready ? `${won(total)} 담기` : '온도를 선택해주세요'}</button></div>`;
+}
+
+// ---------- CART-300 장바구니 ----------
+function Cart(){
+  const c = S.cart;
+  if (!c.lines.length) return `${topbar('장바구니')}
+    <main class="scroll"><div class="empty">${I.cart}<b>장바구니가 비어 있어요</b>매장을 골라 메뉴를 담아보세요</div></main>
+    <div class="bottombar"><button class="btn primary" data-go="#home">매장 고르러 가기</button></div>`;
+  const st = storeById(c.storeId);
+  return `${topbar('장바구니')}
+  <main class="scroll"><section class="sec">
+    <div class="storehead"><b>${esc(st.name)}</b><span class="pill">대기 약 ${waitOf(st)}분</span></div>
+    ${c.lines.map((l,i) => `<div class="line">
+      <div class="top"><div><b>${esc(menuById(l.menuId).name)}</b><small>${esc(lineOpts(l) || '옵션 없음')}</small></div><span class="price">${won(linePrice(l))}</span></div>
+      <div class="ctl"><button class="del" data-del="${i}">삭제</button>
+        <div class="stepper"><button data-cq="${i}" data-d="-1" ${l.qty<=1?'disabled':''}>−</button><span>${l.qty}</span><button data-cq="${i}" data-d="1" ${l.qty>=10?'disabled':''}>+</button></div></div></div>`).join('')}
+    <button class="addmore" data-go="#store-${c.storeId}">+ 메뉴 더 담기</button>
+  </section><div class="gap"></div>
+  <p class="note" style="padding:0 16px">장바구니에는 한 매장의 메뉴만 담을 수 있어요</p></main>
+  <div class="bottombar"><button class="btn primary" data-checkout="cart">${won(sumLines(c.lines))} 주문하기</button></div>`;
+}
+
+// ---------- PAY-400 주문 확인 · 픽업 시간 ----------
+function slots(st){
+  const w = waitOf(st), n = new Date(), base = new Date(n); base.setSeconds(0,0);
+  base.setMinutes(Math.ceil(n.getMinutes()/5)*5);
+  const earliest = n.getTime() + w*60000, close = toMin(st.close);
+  return Array.from({length:6}, (_,i) => {
+    const t = new Date(base.getTime() + i*5*60000);
+    const tm = t.getHours()*60 + t.getMinutes();
+    return { t:t.getTime(), label:hm(t), ok: t.getTime() >= earliest && tm < close && t.getDate()===n.getDate() };
+  });
+}
+function Checkout(){
+  const co = UI.checkout; if (!co) { go('#home'); return ''; }
+  const st = storeById(co.storeId), w = waitOf(st), total = sumLines(co.lines);
+  const list = slots(st);
+  if (co.mode === 'later' && co.slot && !list.find(s => s.t===co.slot && s.ok)) co.slot = null;
+  const pickAt = co.mode === 'now' ? new Date(Date.now() + w*60000) : co.slot ? new Date(co.slot) : null;
+  const pm = PAY_METHODS.find(p => p.id === S.payMethod);
+  const canPay = pickAt && isOpen(st);
+  return `${topbar('주문 확인', co.from==='cart'?'#cart':'#home')}
+  <main class="scroll">
+    <section class="sec"><div class="storehead"><b>${esc(st.name)}</b><span class="pill">현재 대기 약 ${w}분</span></div>
+      ${co.lines.map(l => `<div class="line"><div class="top"><div><b>${esc(menuById(l.menuId).name)} <span class="muted">× ${l.qty}</span></b><small>${esc(lineOpts(l)||'옵션 없음')}</small></div><span class="price">${won(linePrice(l))}</span></div></div>`).join('')}
+    </section><div class="gap"></div>
+    <section class="sec"><div class="sechead"><h2>픽업 시간</h2></div>
+      <div class="chips">
+        <button class="chip ${co.mode==='now'?'on':''}" data-mode="now">지금 바로<small>약 ${w}분 후 · ${hm(new Date(Date.now()+w*60000))}</small></button>
+        <button class="chip ${co.mode==='later'?'on':''}" data-mode="later">시간 예약<small>수업 끝나는 시간에 맞춰</small></button></div>
+      ${co.mode==='later' ? `<div class="chips three" style="margin-top:8px">${list.map(s => `<button class="chip ${co.slot===s.t?'on':''}" data-slot="${s.t}" ${s.ok?'':'disabled'}>${s.label}</button>`).join('')}</div>
+      <p class="note">선택한 시각에 맞춰 제조를 시작해요. 수업 끝나는 시간으로 골라보세요.</p>` : ''}
+      ${!isOpen(st) ? '<p class="note" style="color:var(--danger)">지금은 영업 시간이 아니에요.</p>' : ''}
+    </section><div class="gap"></div>
+    <section class="sec"><div class="sechead"><h2>결제수단</h2></div>
+      <div class="paybox"><span class="logo">${pm.logo}</span><b>간편결제 · ${pm.name}</b><button class="link" data-modal="paysheet">변경</button></div>
+    </section>
+  </main>
+  <div class="bottombar"><div class="totalrow"><span class="muted">총 결제금액</span><b>${won(total)}</b></div>
+    <button class="btn primary" data-pay ${canPay && !UI.paying ?'':'disabled'}>${UI.paying ? '결제 중…' : pickAt ? `${hm(pickAt)} 픽업 · ${won(total)} 결제하기` : '픽업 시각을 선택해주세요'}</button></div>`;
+}
+
+// ---------- ORD-500 주문 상태 (주문 완료 PAY-430 통합) ----------
+function OrderStatus(id){
+  const o = S.orders.find(x => x.id === id); if (!o) return Orders();
+  if (o.status === 'done') return History(id);
+  const st = storeById(o.storeId), sg = stageOf(o), fresh = UI.justPlaced === id;
+  const head = ['주문 접수', '제조 중', '픽업 대기'][sg];
+  const sub = sg===2 ? '지금 받아가세요' : `예상 완성 ${hm(readyAt(o))}`;
+  return `<header class="topbar"><button class="iconbtn" data-go="#home" aria-label="홈으로">${I.back}</button><h1>주문 상태</h1></header>
+  <main class="scroll">
+    ${fresh ? `<div class="banner">${I.check}<div><b>주문이 접수됐어요</b><small>${S.notify?'음료가 완성되면 알림으로 알려드릴게요':'알림이 꺼져 있어요 · 이 화면에서 확인해주세요'}</small></div></div>` : ''}
+    <div class="bignum"><small>주문번호</small><button data-full="${o.id}">${o.no}</button><p>픽업할 때 이 번호를 보여주세요 · 탭하면 크게 보기</p></div>
+    <section class="sec" style="padding-top:4px"><div class="statushead"><b>${head}</b><span class="muted small">${sub}</span></div>${stepsHtml(sg)}
+      ${sg<2 ? `<button class="demo" data-skip="${o.id}">데모: 다음 단계로 넘기기</button>` : ''}</section>
+    <div class="gap"></div>
+    <section class="sec"><div class="sechead"><h2>픽업 정보</h2></div>
+      <div class="kv"><span>매장</span><span>${esc(st.name)}</span></div>
+      <div class="kv"><span>위치</span><span>${esc(st.pickup)}</span></div>
+      <div class="kv"><span>픽업 예정</span><span>${hm(new Date(o.pickupAt))}${o.mode==='later'?' (예약)':''}</span></div></section>
+    <div class="gap"></div>
+    <section class="sec"><div class="sechead"><h2>주문 내역</h2><span>${won(sumLines(o.lines))}</span></div>
+      ${o.lines.map(l => `<div class="line"><div class="top"><div><b>${esc(menuById(l.menuId).name)} <span class="muted">× ${l.qty}</span></b><small>${esc(lineOpts(l)||'옵션 없음')}</small></div><span class="price">${won(linePrice(l))}</span></div></div>`).join('')}
+    </section>
+  </main>
+  <div class="bottombar">${sg===2 ? `<button class="btn primary" data-done="${o.id}">픽업 완료했어요</button>` : `<button class="btn secondary" data-go="#home">홈으로</button>`}</div>`;
+}
+
+// ---------- ORD-520 주문내역 ----------
+function Orders(){
+  const act = active().sort((a,b)=>a.pickupAt-b.pickupAt);
+  const past = S.orders.filter(o => o.status==='done').sort((a,b)=>b.pickupAt-a.pickupAt);
+  return `<div class="pagehead"><h1>주문내역</h1></div>
+  <main class="scroll">
+    ${act.length ? `<section class="sec" style="padding-top:6px"><div class="sechead"><h2>진행 중</h2></div>
+      ${act.map(o => `<button class="ocard" data-go="#order-${o.id}"><div class="top">${o.no} · ${STAGE[stageOf(o)]}<span>${hm(new Date(o.pickupAt))} 픽업</span></div>
+        <small>${esc(storeById(o.storeId).name)} · ${esc(lineTitle(o.lines))}</small></button>`).join('')}
+    </section><div class="gap"></div>` : ''}
+    <section class="sec"><div class="sechead"><h2>지난 주문</h2></div>
+      ${past.length ? past.map(o => `<div class="hist"><button class="info" data-go="#history-${o.id}">
+        <small>${mdw(new Date(o.pickupAt))} · 픽업 완료</small><b>${esc(storeById(o.storeId).name)}</b><span>${esc(lineTitle(o.lines))} · ${won(sumLines(o.lines))}</span></button>
+        <button class="minibtn" data-reorder="${o.id}">재주문</button></div>`).join('') : '<p class="muted small">아직 지난 주문이 없어요</p>'}
+    </section>
+  </main>${tabbar('orders')}`;
+}
+
+// ---------- ORD-530 주문 상세 ----------
+function History(id){
+  const o = S.orders.find(x => x.id === id); if (!o) return Orders();
+  const st = storeById(o.storeId), pm = PAY_METHODS.find(p=>p.id===o.pay) || PAY_METHODS[0];
+  const created = new Date(o.createdAt);
+  return `${topbar('주문 상세','#orders')}
+  <main class="scroll">
+    <section class="sec"><small class="muted">${mdw(new Date(o.pickupAt))} ${hm(new Date(o.pickupAt))} · ${o.no}</small><h2 style="margin:6px 0 0;font-size:20px">픽업 완료</h2></section>
+    <div class="gap"></div>
+    <section class="sec"><div class="sechead"><h2>${esc(st.name)}</h2></div>
+      ${o.lines.map(l => `<div class="line"><div class="top"><div><b>${esc(menuById(l.menuId).name)} <span class="muted">× ${l.qty}</span></b><small>${esc(lineOpts(l)||'옵션 없음')}</small></div><span class="price">${won(linePrice(l))}</span></div></div>`).join('')}</section>
+    <div class="gap"></div>
+    <section class="sec"><div class="sechead"><h2>결제 정보</h2></div>
+      <div class="kv"><span>결제수단</span><span>간편결제 · ${pm.name}</span></div>
+      <div class="kv"><span>결제 시각</span><span>${mdw(created)} ${hm(created)}</span></div>
+      <div class="kv"><span>총 결제금액</span><span>${won(sumLines(o.lines))}</span></div></section>
+  </main>
+  <div class="bottombar"><button class="btn primary" data-reorder="${o.id}">같은 메뉴로 재주문</button></div>`;
+}
+
+// ---------- MY-600 내 정보 (MY-610 결제수단 · MY-620 알림 통합) ----------
+function My(){
+  return `<div class="pagehead"><h1>내 정보</h1></div>
+  <main class="scroll">
+    <section class="sec"><div class="profile"><div class="avatar">${esc((S.nickname||'?').slice(0,1))}</div>
+      <div style="flex:1"><input id="nick" value="${esc(S.nickname)}" maxlength="10" aria-label="닉네임" /><small>픽업대에서 주문번호와 함께 불러드려요</small></div></div></section>
+    <div class="gap"></div>
+    <section class="sec"><div class="sechead"><h2>결제수단</h2></div>
+      ${PAY_METHODS.map(p => `<button class="listrow" data-paym="${p.id}"><div><b>${p.name}</b><small>간편결제 · 연결됨</small></div><span class="radio ${S.payMethod===p.id?'on':''}"></span></button>`).join('')}</section>
+    <div class="gap"></div>
+    <section class="sec"><div class="sechead"><h2>알림</h2></div>
+      <button class="listrow" data-toggle="notify"><div><b>픽업 알림</b><small>음료가 완성되면 바로 알려드려요</small></div><span class="toggle ${S.notify?'on':''}"></span></button>
+      ${!S.notify ? '<p class="note" style="margin-top:4px">알림을 끄면 주문 상태 화면에서 직접 확인해야 해요</p>' : ''}</section>
+    <div class="gap"></div>
+    <section class="sec"><div class="sechead"><h2>데모 설정</h2><span>발표용</span></div>
+      <button class="listrow" data-toggle="failNext"><div><b>다음 결제 실패시키기</b><small>결제 실패 → 재시도 흐름 확인용</small></div><span class="toggle ${S.failNext?'on':''}"></span></button>
+      <button class="listrow" data-modal="reset"><div><b>데이터 초기화</b><small>주문·장바구니를 처음 상태로</small></div><span class="muted">›</span></button></section>
+  </main>${tabbar('my')}`;
+}
+
+// ---------- 오버레이: 모달 · 바텀시트 · 토스트 · 번호 크게 ----------
+function overlays(){
+  let h = '';
+  const md = UI.modal;
+  if (md && md.type === 'otherStore') h += `<div class="dim"><div class="dialog"><h3>다른 매장의 메뉴예요</h3>
+    <p>장바구니에는 한 매장의 메뉴만 담을 수 있어요.<br>${esc(storeById(S.cart.storeId).name)} 메뉴를 비우고 새로 담을까요?</p>
+    <div class="btns"><button class="btn secondary" data-close>취소</button><button class="btn primary" data-replace>비우고 담기</button></div></div></div>`;
+  if (md && md.type === 'payFail') h += `<div class="dim"><div class="dialog"><h3>결제에 실패했어요</h3>
+    <p>간편결제 승인이 거절됐어요.<br>다시 시도하거나 결제수단을 바꿔주세요.</p>
+    <div class="btns"><button class="btn secondary" data-modal="paysheet">결제수단 변경</button><button class="btn primary" data-pay>다시 시도</button></div></div></div>`;
+  if (md && md.type === 'paysheet') h += `<div class="dim" style="align-items:flex-end;padding:0" data-close><div class="dialog" style="max-width:none;border-radius:20px 20px 0 0;text-align:left;padding-bottom:24px" data-stop>
+    <h3 style="margin-bottom:6px">결제수단 선택</h3>
+    ${PAY_METHODS.map(p => `<button class="listrow" data-paym="${p.id}" data-closeafter><div><b>${p.name}</b><small>간편결제 · 연결됨</small></div><span class="radio ${S.payMethod===p.id?'on':''}"></span></button>`).join('')}</div></div>`;
+  if (md && md.type === 'reset') h += `<div class="dim"><div class="dialog"><h3>데이터를 초기화할까요?</h3>
+    <p>진행 중 주문과 장바구니가 모두 지워지고<br>처음 예시 데이터로 돌아가요.</p>
+    <div class="btns"><button class="btn secondary" data-close>취소</button><button class="btn primary" data-reset>초기화</button></div></div></div>`;
+  if (UI.fullnum){ const o = S.orders.find(x=>x.id===UI.fullnum);
+    if (o){ const st = storeById(o.storeId), sg = stageOf(o);
+      h += `<div class="fullnum"><span class="pill">${STAGE[sg]}</span><h2>${o.no}</h2><p>${esc(st.pickup)}에서 이 화면을 보여주세요</p>
+      <div class="box"><div class="kv"><span>이름</span><span>${esc(S.nickname)}</span></div><div class="kv"><span>메뉴</span><span>${esc(lineTitle(o.lines))}</span></div><div class="kv"><span>${sg===2?'완성 시각':'예상 완성'}</span><span>${hm(readyAt(o))}</span></div></div>
+      <button class="btn" data-closefull>닫기</button></div>`; } }
+  if (UI.toast) h += `<div class="toast" data-go="#order-${UI.toast.id}"><span class="ic">${I.bell}</span><div><small>교내 카페 · 지금</small><b>${UI.toast.no} 음료가 준비됐어요! 픽업대로 와주세요</b></div></div>`;
+  return h;
+}
+
+// ---------- 동작 ----------
+function startCheckout(storeId, lines, from){
+  UI.checkout = { storeId, lines: lines.map(l => ({...l})), from, mode:'now', slot:null };
+  UI.paying = false; go('#checkout');
+}
+function reorder(id){
+  const o = S.orders.find(x => x.id === id), st = storeById(o.storeId);
+  const lines = o.lines.filter(l => !SOLD_OUT[o.storeId].includes(l.menuId));
+  if (!isOpen(st)) return alertMsg(`${st.name}은(는) 지금 영업 시간이 아니에요 (${st.open}-${st.close})`);
+  if (!lines.length) return alertMsg('오늘은 품절된 메뉴예요');
+  startCheckout(o.storeId, lines, 'reorder');
+}
+function alertMsg(text){ UI.modal = { type:'msg' }; $('#app').insertAdjacentHTML('beforeend', `<div class="dim" data-close><div class="dialog"><p style="margin:4px 0 16px">${esc(text)}</p><button class="btn primary" data-close>확인</button></div></div>`); }
+
+function addToCart(storeId){
+  const line = { ...UI.detail };
+  if (S.cart.lines.length && S.cart.storeId !== storeId){ UI.modal = { type:'otherStore', storeId, line }; return render(); }
+  putLine(storeId, line);
+}
+function putLine(storeId, line){
+  S.cart.storeId = storeId;
+  const same = S.cart.lines.find(l => sameOpts(l, line));
+  if (same) same.qty = Math.min(10, same.qty + line.qty); else S.cart.lines.push(line);
+  save(); UI.detail = null; UI.modal = null; go('#store-' + storeId);
+}
+function pay(){
+  const co = UI.checkout; if (!co || UI.paying) return;
+  UI.modal = null; UI.paying = true; render();
+  setTimeout(() => {
+    UI.paying = false;
+    if (S.failNext){ S.failNext = false; save(); UI.modal = { type:'payFail' }; return render(); }
+    const st = storeById(co.storeId), w = waitOf(st), now = Date.now();
+    const pickupAt = co.mode === 'now' ? now + w*60000 : co.slot;
+    const o = { id:'o'+now, no:'A'+S.nextNo++, storeId:co.storeId, lines:co.lines, mode:co.mode, prep:w,
+      createdAt:now, pickupAt, pay:S.payMethod, status:'active', skip:0 };
+    S.orders.unshift(o);
+    if (co.from === 'cart') S.cart = { storeId:null, lines:[] };
+    save(); UI.checkout = null; UI.justPlaced = o.id;
+    location.replace('#order-' + o.id);
+  }, 900);
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,[data-go],[data-close]'); if (!t) return;
+  const d = t.dataset;
+  if (d.stop !== undefined) return;
+  if (t.closest('[data-stop]') && !t.matches('button')) return;
+  if (d.close !== undefined && (e.target === t || t.matches('button'))){ UI.modal = null; return render(); }
+  if (d.go){ UI.toast = d.go.startsWith('#order') ? null : UI.toast; return go(d.go); }
+  if (d.back){ return back(d.back); }
+  if (d.cat){ UI.cat = d.cat; return render(); }
+  if (d.opt){ UI.detail[d.opt] = d.v; return render(); }
+  if (d.step){ const k = d.step; UI.detail[k] = Math.max(k==='qty'?1:0, UI.detail[k] + Number(d.d)); return render(); }
+  if (d.add){ return addToCart(d.add); }
+  if (d.replace !== undefined){ const m = UI.modal; S.cart = { storeId:m.storeId, lines:[] }; return putLine(m.storeId, m.line); }
+  if (d.del !== undefined){ S.cart.lines.splice(Number(d.del),1); if (!S.cart.lines.length) S.cart.storeId = null; save(); return render(); }
+  if (d.cq !== undefined){ const l = S.cart.lines[Number(d.cq)]; l.qty = Math.min(10, Math.max(1, l.qty + Number(d.d))); save(); return render(); }
+  if (d.checkout){ return startCheckout(S.cart.storeId, S.cart.lines, 'cart'); }
+  if (d.mode){ UI.checkout.mode = d.mode; return render(); }
+  if (d.slot){ UI.checkout.slot = Number(d.slot); return render(); }
+  if (d.pay !== undefined){ return pay(); }
+  if (d.modal){ UI.modal = { type:d.modal }; return render(); }
+  if (d.paym){ S.payMethod = d.paym; save(); if (d.closeafter !== undefined) UI.modal = null; return render(); }
+  if (d.toggle){ S[d.toggle] = !S[d.toggle]; save(); return render(); }
+  if (d.reset !== undefined){ S = seed(); save(); UI = { cat:'coffee', modal:null }; return go('#home'); }
+  if (d.reorder){ return reorder(d.reorder); }
+  if (d.full){ UI.fullnum = d.full; return render(); }
+  if (d.closefull !== undefined){ UI.fullnum = null; return render(); }
+  if (d.skip){ const o = S.orders.find(x=>x.id===d.skip); const sg = stageOf(o);
+    // 다음 단계 경계까지 시간을 앞당김
+    const t = Date.now() + (o.skip||0);
+    const target = o.mode==='now' ? (sg===0 ? o.createdAt + (o.pickupAt - o.createdAt)*0.2 : o.pickupAt) : (sg===0 ? o.pickupAt - o.prep*60000 : o.pickupAt - 60000);
+    o.skip = (o.skip||0) + Math.max(0, target - t) + 50; save(); return tick(true); }
+  if (d.done){ const o = S.orders.find(x=>x.id===d.done); o.status='done'; save(); UI.justPlaced=null; return go('#orders'); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'nick'){ S.nickname = e.target.value.trim() || '익명'; save(); } });
+document.addEventListener('change', e => { if (e.target.id === 'nick') render(); });
+
+// 1초마다 주문 단계 확인 → 픽업 대기 진입 시 알림
+let lastStage = {};
+active().forEach(o => lastStage[o.id] = stageOf(o));
+function tick(force){
+  let changed = !!force;
+  active().forEach(o => {
+    const sg = stageOf(o);
+    if (lastStage[o.id] !== undefined && sg !== lastStage[o.id]){
+      changed = true;
+      if (sg === 2 && S.notify){ UI.toast = { id:o.id, no:o.no }; setTimeout(() => { UI.toast = null; safeRender(); }, 5000); }
+    }
+    lastStage[o.id] = sg;
+  });
+  if (changed) safeRender();
+}
+// 입력 중에는 다시 그리지 않음
+function safeRender(){ if (document.activeElement && document.activeElement.id === 'nick') return; render(); }
+setInterval(tick, 1000);
+
+render();
+</script>
+</body>
+</html>
